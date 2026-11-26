@@ -23,15 +23,15 @@ CORS 응답 헤더를 주지 않습니다. 그래서 이 페이지는 **없는 �
 (같은 사이트의 파일이라 fetch에 CORS 문제가 없습니다.)
 
 ```json
-{ "game": "템빨:오버기어드", "server": "서버1", "im": 20000, "bt": 21000, "note": "1만 다이아당" }
+{ "game": "템빨:오버기어드", "server": "서버1", "im": 20000, "bt": 21000, "note": "1,000 다이아당" }
 ```
 
-`im`·`bt` 값은 게임 단위(도깨비의세계·템빨은 1만 개, 나머지는 1,000개) 기준입니다.
+`im`·`bt` 값은 게임 단위 기준입니다 — 도깨비의세계는 1만 개, 이클립스·제우스·솔:인챈트·템빨은 1,000개.
 
 ## 로컬 검증
 
 ```bash
-python3 work/kimkamatune-ssalmeok/test.py   # ESprima 문법 + 파서·계산 46항목 + 개인정보 0건
+python3 work/kimkamatune-ssalmeok/test.py   # ESprima 문법 + 파서·계산 51항목 + 개인정보 0건
 ```
 
 사용: https://kimkamatune.github.io/ssalmeok/
