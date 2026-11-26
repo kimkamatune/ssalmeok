@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>💎 김카마 쌀먹 다이아 일괄 판매 도우미</title>
+<meta name="description" content="게임 재화 보유 목록을 붙여넣으면 판매 대상·단가·수수료·실수령액을 한 번에 계산하고 등록 문구까지 만들어 주는 도구입니다.">
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#20242e; --line:#2c313d;
+    --txt:#e9ecf3; --dim:#98a0b3; --accent:#6338f5; --accent2:#8a6bff;
+    --ok:#2ecc71; --warn:#ffb020; --danger:#ff5a5a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    font-size:16px; line-height:1.55; padding-bottom:80px;
+  }
+  header{
+    position:sticky; top:0; z-index:20; background:rgba(15,17,21,.92);
+    backdrop-filter:saturate(180%) blur(12px); border-bottom:1px solid var(--line);
+    padding:14px 16px 12px;
+  }
+  header h1{margin:0; font-size:17px; letter-spacing:-.3px}
+  header .sub{color:var(--dim); font-size:12px; margin-top:3px}
+  main{max-width:1080px; margin:0 auto; padding:16px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px}
+  .card h2{font-size:15px; margin:0 0 10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .card h2 .n{background:var(--accent); color:#fff; width:22px; height:22px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center; font-size:12px; flex:none}
+  textarea{
+    width:100%; min-height:150px; background:var(--card2); color:var(--txt);
+    border:1px solid var(--line); border-radius:10px; padding:12px; font-size:15px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; line-height:1.6; resize:vertical;
+  }
+  input[type=number], input[type=text], select{
+    background:var(--card2); color:var(--txt); border:1px solid var(--line);
+    border-radius:8px; padding:8px 10px; font-size:15px; width:100%; font-family:inherit;
+  }
+  input[type=number]{text-align:right}
+  button{
+    font-family:inherit; font-size:14px; border-radius:10px; border:1px solid var(--line);
+    background:var(--card2); color:var(--txt); padding:10px 14px; cursor:pointer; font-weight:600;
+  }
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  button.ghost{background:transparent}
+  button.sm{padding:6px 10px; font-size:12.5px; border-radius:8px}
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .row > .grow{flex:1 1 160px}
+  .hint{color:var(--dim); font-size:12.5px; line-height:1.5}
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+  table{width:100%; border-collapse:collapse; font-size:13.5px}
+  th,td{padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:middle}
+  th{color:var(--dim); font-weight:600; font-size:12px; text-align:left; white-space:nowrap}
+  td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
+  .scroll{overflow-x:auto; margin:0 -6px}
+  .tag{display:inline-block; padding:2px 7px; border-radius:6px; font-size:11.5px; font-weight:600}
+  .tag.game{background:#2a2350; color:#b9a8ff}
+  .tag.im{background:#1e3a2e; color:#6ee7a8}
+  .tag.bt{background:#3a2a1e; color:#f0b46e}
+  .done td{opacity:.42; text-decoration:line-through}
+  .item-row td{padding-top:12px}
+  tr.sellable{border-left:3px solid var(--accent)}
+  .empty{color:var(--dim); text-align:center; padding:24px 8px; font-size:14px}
+  .stat{display:flex; gap:14px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line)}
+  .stat div{font-size:13px; color:var(--dim)}
+  .stat b{display:block; color:var(--txt); font-size:17px; font-variant-numeric:tabular-nums}
+  .chip{display:inline-flex; align-items:center; gap:6px; background:var(--card2); border:1px solid var(--line);
+    border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer}
+  .chip input{width:auto; margin:0}
+  .toast{position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px); background:#fff; color:#111;
+    padding:11px 18px; border-radius:12px; font-size:14px; font-weight:600; opacity:0; pointer-events:none;
+    transition:.22s; z-index:60; box-shadow:0 10px 30px rgba(0,0,0,.4); max-width:calc(100% - 32px); text-align:center}
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  details{background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:10px}
+  details summary{cursor:pointer; font-size:13.5px; color:var(--dim); font-weight:600}
+  details[open] summary{margin-bottom:8px; color:var(--txt)}
+  .kbd{font-family:ui-monospace,monospace; background:var(--card2); border:1px solid var(--line);
+    border-radius:5px; padding:1px 6px; font-size:12px}
+  a{color:var(--accent2)}
+  .warnbox{background:#2a2318; border:1px solid #4a3a20; color:#f0c78a; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.55}
+  .okbox{background:#17251d; border:1px solid #24402f; color:#9be0b8; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.55}
+  .infobox{background:#171f2a; border:1px solid #26374a; color:#a9c6e6; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.55}
+  .price-in{width:96px !important; display:inline-block}
+  .mini{font-size:11.5px; color:var(--dim)}
+  .cell-btn{display:flex; gap:5px; flex-wrap:wrap; margin-top:5px}
+  .linkbtn{display:inline-flex; align-items:center; gap:3px; border:1px solid var(--line); background:var(--card);
+    color:var(--txt); text-decoration:none; font-size:11.5px; padding:4px 8px; border-radius:7px; font-weight:600; white-space:nowrap}
+  .linkbtn.im{border-color:#2b4a3a; color:#7ee2ab}
+  .linkbtn.bt{border-color:#4a3a2b; color:#f0b46e}
+  .basis{display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--card2);
+    border:1px solid var(--line); border-radius:10px; padding:9px 12px; font-size:12.5px; color:var(--dim)}
+  .basis b{color:var(--txt)}
+  .qlist{display:grid; grid-template-columns:1fr auto; gap:6px 10px; margin-top:10px; align-items:center}
+  .qlist .g{font-size:13px}
+  @media (max-width:640px){
+    body{font-size:15px}
+    main{padding:12px}
+    .card{padding:13px; border-radius:12px}
+    .price-in{width:78px !important}
+    th,td{padding:8px 6px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>💎 김카마 쌀먹 다이아 일괄 판매 도우미</h1>
+  <div class="sub">붙여넣기 → 자동 파싱 → 단가·실수령 계산 → 등록 문구 복사 · 시세는 마지막 확인 시각과 함께 표시</div>
+</header>
+
+<main>
+  <!-- 1. 입력 -->
+  <section class="card">
+    <h2><span class="n">1</span>보유 다이아 원본 텍스트 붙여넣기</h2>
+    <textarea id="raw" placeholder="예)
+템빨(서버1섭) - 캐릭터A 12000 캐릭터B 5000
+이클립스(헤카5) 13264
+도깨비(백운1섭) 40000"></textarea>
+    <div class="row" style="margin-top:10px">
+      <div class="grow">
+        <label class="mini">기준 수량 (이상만 판매 대상)</label>
+        <input type="number" id="threshold" value="4000" step="100" min="0">
+      </div>
+      <div class="grow" style="display:flex; align-items:flex-end; gap:8px">
+        <button class="primary" id="btnParse" style="flex:1">자동 파싱</button>
+        <button class="ghost" id="btnSample" title="가상의 예시 채우기">예시</button>
+      </div>
+    </div>
+    <p class="hint" style="margin:10px 0 0">
+      게임명(도깨비의세계·이클립스·제우스·솔:인챈트·템빨)과 <span class="kbd">(서버)</span>를 읽어 자동으로 나눕니다.
+      한 줄에 여러 캐릭터가 붙어 있어도 되고, 서버 표기가 없으면 앞 줄 서버를 그대로 씁니다.
+      파싱 결과는 표에서 직접 고칠 수 있습니다. 입력칸은 비어 있고, 적어 둔 내용은 이 브라우저에만 저장됩니다.
+    </p>
+    <details>
+      <summary>게임·서버 직접 추가 (파싱 없이 한 건씩)</summary>
+      <div class="row" style="margin-top:8px">
+        <div class="grow" style="flex:1 1 150px"><label class="mini">게임</label><select id="addGame"></select></div>
+        <div class="grow" style="flex:1 1 120px"><label class="mini">서버</label><input type="text" id="addServer" placeholder="예) 서버1"></div>
+        <div class="grow" style="flex:1 1 120px"><label class="mini">캐릭터(계정)</label><input type="text" id="addLabel" placeholder="예) 캐릭터A"></div>
+        <div class="grow" style="flex:0 1 110px"><label class="mini">보유량</label><input type="number" id="addQty" inputmode="numeric" placeholder="0"></div>
+        <div style="display:flex; align-items:flex-end"><button class="sm" id="btnAdd">추가</button></div>
+      </div>
+      <p class="hint" style="margin:8px 0 0">위에서 고른 게임·서버로 한 줄을 바로 추가합니다. 추가한 줄도 단가·판매처를 바꿀 수 있습니다.</p>
+    </details>
+  </section>
+
+  <!-- 2. 판매 대상 -->
+  <section class="card">
+    <h2><span class="n">2</span>판매 대상 (기준 이상)</h2>
+    <div class="scroll">
+      <table id="sellTable">
+        <thead>
+          <tr>
+            <th style="width:34px">✔</th>
+            <th>게임 / 서버</th>
+            <th>캐릭터(계정)</th>
+            <th class="num">보유량</th>
+            <th class="num">단가<br><span class="mini">게임 단위당 원</span></th>
+            <th>판매처 · 시세</th>
+            <th class="num">총액</th>
+            <th class="num">수수료</th>
+            <th class="num">실수령</th>
+            <th>문구</th>
+          </tr>
+        </thead>
+        <tbody id="sellBody"></tbody>
+      </table>
+    </div>
+    <div class="stat">
+      <div>판매 대상 <b id="statCount">0건</b></div>
+      <div>총 보유량 <b id="statQty">0</b></div>
+      <div>총 판매가 <b id="statTotal">0원</b></div>
+      <div>수수료 합계 <b id="statFee">0원</b></div>
+      <div>실수령 합계 <b id="statNet">0원</b></div>
+    </div>
+    <div class="toolbar">
+      <button class="sm" id="btnCopyAll">전체 등록문구 복사</button>
+      <button class="sm" id="btnCsv">CSV 내려받기</button>
+      <button class="sm ghost" id="btnReset">전부 초기화</button>
+    </div>
+    <p class="hint" style="margin-top:10px">
+      수수료 = 판매가의 <span id="feeLabel">5%</span> (1,000원 이하 50원, 상한 적용) · 계좌 출금은 건당 1,000원 별도.<br>
+      단가·판매처는 행마다 바꿀 수 있고, 바꾼 값은 이 브라우저에 저장됩니다.
+      <b>🔄</b> 버튼으로 그 게임·서버의 실제 시세 페이지를 열어 현재가를 확인한 뒤, 단가 칸에 그 숫자를 넣으면 바로 다시 계산됩니다.
+    </p>
+  </section>
+
+  <!-- 3. 대기 -->
+  <section class="card">
+    <h2><span class="n">3</span>기준 미만 대기 목록</h2>
+    <div class="scroll">
+      <table id="waitTable">
+        <thead>
+          <tr><th>게임 / 서버</th><th>캐릭터(계정)</th><th class="num">보유량</th><th class="num">기준까지</th></tr>
+        </thead>
+        <tbody id="waitBody"></tbody>
+      </table>
+    </div>
+    <p class="hint" style="margin-top:8px">여기 있는 건은 기준 수량을 넘기면 자동으로 위 표(판매 대상)로 올라갑니다.</p>
+  </section>
+
+  <!-- 4. 시세 -->
+  <section class="card">
+    <h2><span class="n">4</span>시세 참고 · 최신 시세 확인</h2>
+    <div class="basis">
+      <span>마지막 시세 기준</span>
+      <b id="basisTime">불러오는 중…</b>
+      <span class="mini" id="basisSource"></span>
+    </div>
+    <div class="toolbar">
+      <button class="sm primary" id="btnQuick">🔄 최신 시세 확인하기</button>
+      <span class="mini">지금 판매 대상의 게임·서버 페이지를 목록으로 엽니다</span>
+    </div>
+    <div id="quickWrap" hidden>
+      <div class="qlist" id="quickList"></div>
+    </div>
+
+    <div class="scroll" style="margin-top:12px">
+      <table>
+        <thead><tr><th>게임 / 서버</th><th class="num" id="thIm">아이템매니아</th><th class="num" id="thBt">바로템</th><th>비고 · 바로 열기</th></tr></thead>
+        <tbody id="priceBody"></tbody>
+      </table>
+    </div>
+
+    <div class="warnbox" style="margin-top:12px">
+      단위 주의 — <b>도깨비의세계만 '금전 1만 개당'</b>, 나머지(이클립스·제우스·솔:인챈트·템빨)는 <b>'1,000개당'</b> 시세입니다.
+      템빨은 거래소에 개당(12~23원)으로도 올라오니 그 값이면 ×1,000 해서 넣으세요. 표의 단가도 게임 단위 그대로 넣습니다.
+      4만 금전 = 1만×4 → 8,030원×4 = 32,120원. 가격은 등록 호가·전일 평균이라 실제 체결은 달라질 수 있습니다.
+    </div>
+
+    <div class="infobox" style="margin-top:10px">
+      <b>실시간 자동 연동에 대해 — 사실대로</b><br>
+      ① 아이템매니아·바로템은 다른 사이트에서 JavaScript로 가격을 직접 받아갈 수 없도록 CORS 응답 헤더를 주지 않습니다.
+      브라우저에서 실제로 요청해 확인했고, 바로템은 비브라우저 요청도 403으로 막습니다. 그래서 이 페이지가 '진짜 실시간' 값을 스스로 채우는 것은 불가능합니다.
+      <b>없는 시세를 만들어 넣지 않습니다.</b><br>
+      ② 대신 위 <b>🔄 최신 시세 확인하기</b>와 표의 <b>🔄 IM / 🔄 BT</b> 버튼이 해당 게임·서버의 실제 시세 페이지를 새 탭으로 바로 열어 줍니다.
+      거기서 본 현재가를 단가 칸에 그대로 입력하면 즉시 다시 계산됩니다.<br>
+      ③ 아래 시세는 마지막으로 직접 확인해 기록한 값(<code>prices.json</code>)이며, 그 시각 이후로는 계속 움직입니다.
+      파일을 새로 올리면 페이지가 다음에 열릴 때 그 값과 시각을 자동으로 반영합니다.
+    </div>
+  </section>
+
+  <!-- 5. 수수료 -->
+  <section class="card">
+    <h2><span class="n">5</span>수수료 · 정산 계산기</h2>
+    <div class="row">
+      <div class="grow">
+        <label class="mini">판매처</label>
+        <select id="feeSite">
+          <option value="im">아이템매니아 (5%, 상한 53,000원)</option>
+          <option value="bt">바로템 (5%, 상한 55,000원)</option>
+          <option value="btpass">바로템 + 바로패스 (4%, 상한 55,000원)</option>
+        </select>
+      </div>
+      <div class="grow">
+        <label class="mini">판매가 (원)</label>
+        <input type="number" id="feeAmount" value="300000" step="1000">
+      </div>
+    </div>
+    <div class="stat">
+      <div>수수료 <b id="feeOut">0원</b></div>
+      <div>실수령(수수료 차감) <b id="feeNet">0원</b></div>
+      <div>출금 1,000원 차감 후 <b id="feeFinal">0원</b></div>
+    </div>
+    <p class="hint" style="margin-top:10px">
+      아이템매니아: 1,000원 이하 50원 · 1,000원 초과~106만원 미만 5% · 106만원 이상 최대 53,000원, 계좌 출금 1,000원/건(VIP 월 12회 무료).<br>
+      바로템: 게임머니 기본 5%(약관상 아이템·게임머니 3~5%, 최대 45,000원 / 공식 FAQ·바로패스 안내 상한 55,000원), 출금 1,000원/건, 바로패스(30일 33,000원) 사용 시 4%·출금 무료.
+    </p>
+    <div class="okbox" style="margin-top:10px">
+      여러 서버를 한꺼번에 팔아도 <b>출금은 한 번에 모아서</b> 신청하면 1,000원만 나갑니다. 건별로 나눠 출금하면 1,000원씩 여러 번 빠집니다.
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ *
+ *  0. 상수 · 프리셋
+ * ------------------------------------------------------------------ */
+const STORE_KEY = "ssalmeok-sell-v3";
+
+// unit = 거래소가 시세를 매기는 수량 단위(1만 개 / 1,000개)
+const GAMES = [
+  { key:"도깨비의세계", aliases:["도깨비의세계","도깨비의 세계","도깨비"], unit:10000, cur:"금전", short:"도깨비" },
+  { key:"이클립스:더어웨이크닝", aliases:["이클립스:더어웨이크닝","이클립스: 더어웨이크닝","이클립스"], unit:1000, cur:"다이아", short:"이클립스" },
+  { key:"제우스:오만의신", aliases:["제우스:오만의신","제우스: 오만의신","제우스"], unit:1000, cur:"다이아", short:"제우스" },
+  { key:"솔:인챈트", aliases:["솔:인챈트","솔: 인챈트","솔인챈트","솔"], unit:1000, cur:"다이아", short:"솔" },
+  { key:"템빨:오버기어드", aliases:["템빨:오버기어드","템빨: 오버기어드","템빨오버기어드","템빨"], unit:1000, cur:"다이아", short:"템빨" }
+];
+
+// 시세 검색 페이지 (게임별 · 서버별). 새 주소가 생기면 여기만 고치면 됩니다.
+const IM_MONEY_INDEX = "https://www.itemmania.com/game_info/money/index.html";
+const BT_INDEX = "https://www.barotem.com/";
+const MARKET = {
+  "도깨비의세계": {
+    im: "https://www.itemmania.com/sell/list.html?search_game=6045",
+    bt: "https://www.barotem.com/product/lists/2382r1093",
+    imServer: { "백운 1": "https://www.itemmania.com/sell/list_search.html?search_game=6045&search_server=25180" }
+  },
+  "이클립스:더어웨이크닝": {
+    im: "https://www.itemmania.com/sell/list.html?search_game=6028",
+    bt: "https://www.barotem.com/product/lists/2382r1058",
+    imServer: {
+      "헤스카리온 05": "https://www.itemmania.com/sell/list_search.html?search_game=6028&search_server=24905",
+      "바르카디온 04": "https://www.itemmania.com/sell/list_search.html?search_game=6028&search_server=24910"
+    }
+  },
+  "제우스:오만의신": {
+    im: "https://www.itemmania.com/sell/list.html?search_game=6027",
+    bt: "https://www.barotem.com/product/lists/2382r1057"
+  },
+  "솔:인챈트": {
+    im: "https://www.itemmania.com/sell/list.html?search_game=5885",
+    bt: "https://www.barotem.com/product/lists/2382r1003"
+  },
+  "템빨:오버기어드": {
+    im: "https://www.itemmania.com/sell/list.html?search_game=6056",
+    bt: "https://www.barotem.com/product/lists/2382r1107"
+  }
+};
+
+// 2026-11-26 21:30 직접 확인한 값 (게임 단위당 원). prices.json 이 있으면 그 값으로 대체됩니다.
+let PRICE_META = {
+  generated_at: "2026-11-26 21:30 KST",
+  source: "아이템매니아·바로템 공개 화면 직접 확인"
+};
+let PRICE_PRESET = [
+  { game:"도깨비의세계", server:"백운 1", im:8030, bt:9500, note:"아이템매니아 일평균(11/25), 바로템 등록호가 1,000당 900~1,000" },
+  { game:"이클립스:더어웨이크닝", server:"헤스카리온 05", im:4600, bt:4300, note:"아이템매니아 평균시세 없음 → 등록호가" },
+  { game:"이클립스:더어웨이크닝", server:"바르카디온 04", im:7200, bt:6200, note:"아이템매니아 중앙값 약 7,200" },
+  { game:"이클립스:더어웨이크닝", server:"발키리아 04", im:5800, bt:4600, note:"아이템매니아 다수 4,700~6,700" },
+  { game:"제우스:오만의신", server:"아레스 1", im:5190, bt:6300, note:"아이템매니아 일평균(11/25, 전일 +170)" },
+  { game:"솔:인챈트", server:"", im:13500, bt:10500, note:"11/27 00:15 호가 · 아이템매니아 1,000당 7,700~18,500(헬론드01 9,800~15,000), 바로템 천당 8,640~13,354" },
+  { game:"템빨:오버기어드", server:"", im:18000, bt:18000, note:"11/27 00:13 호가 · 아이템매니아 1,000당 12,000~23,000(개당 12~23원), 바로템 1,000당 17,100~20,000" }
+];
+
+const FEE = {
+  im:     { name:"아이템매니아", rate:5, cap:53000 },
+  bt:     { name:"바로템",       rate:5, cap:55000 },
+  btpass: { name:"바로템+패스",  rate:4, cap:55000 }
+};
+
+/* ------------------------------------------------------------------ *
+ *  1. 파서
+ * ------------------------------------------------------------------ */
+
+// 서버 표기 정규화
+const SERVER_ALIAS = [
+  [/^헤카\s*0?(\d)$/i,          (m)=>`헤스카리온 0${m[1]}`],
+  [/^헤스카리온\s*0?(\d)$/i,     (m)=>`헤스카리온 0${m[1]}`],
+  [/^바르카\s*0?(\d)$/i,        (m)=>`바르카디온 0${m[1]}`],
+  [/^바르카디온\s*0?(\d)$/i,     (m)=>`바르카디온 0${m[1]}`],
+  [/^발키\s*0?(\d)$/i,          (m)=>`발키리아 0${m[1]}`],
+  [/^발키리아\s*0?(\d)$/i,       (m)=>`발키리아 0${m[1]}`],
+  [/^세라\s*0?(\d)$/i,          (m)=>`세라하 0${m[1]}`],
+  [/^세라하\s*0?(\d)$/i,        (m)=>`세라하 0${m[1]}`],
+  [/^벨제라\s*0?(\d)$/i,        (m)=>`벨제라 0${m[1]}`],
+  [/^셀린\s*0?(\d)$/i,          (m)=>`셀린 0${m[1]}`],
+  [/^백운\s*0?(\d)$/i,          (m)=>`백운 ${String(Number(m[1]))}`],
+  [/^아레스\s*0?(\d)$/i,        (m)=>`아레스 ${String(Number(m[1]))}`],
+  [/^헬론드\s*0?(\d)$/i,        (m)=>`헬론드 ${String(Number(m[1]))}`],
+  [/^제우스\s*0?(\d)$/i,        (m)=>`제우스 ${String(Number(m[1]))}`],
+  [/^포세이돈\s*0?(\d)$/i,      (m)=>`포세이돈 ${String(Number(m[1]))}`]
+];
+
+function normalizeServer(raw){
+  let s = String(raw||"").trim();
+  s = s.replace(/(서버|섭)$/g,"").replace(/\s+/g," ").trim();
+  if(!s) return "";
+  for(const [re,fn] of SERVER_ALIAS){
+    const m = s.replace(/\s+/g,"").match(re.source ? new RegExp(re.source,"i") : re);
+    if(m) return fn(m);
+  }
+  return s;
+}
+
+// 게임 별칭 → 정규 게임 (긴 것부터)
+const GAME_ALIASES = [];
+GAMES.forEach(g=>{
+  g.aliases.forEach(a=>GAME_ALIASES.push({alias:a, game:g}));
+});
+GAME_ALIASES.sort((a,b)=> b.alias.length - a.alias.length);
+
+function gameMeta(name){
+  return GAMES.find(g=>g.key===name) || GAMES[0];
+}
+function gameLabel(name){
+  const g = gameMeta(name);
+  return g.short || g.key;
+}
+
+/**
+ * 원본 텍스트 → 아이템 배열
+ * 반환: [{game, server, label, qty}]
+ */
+function parseHoldingText(text){
+  const out = [];
+  const lines = String(text||"").replace(/\r/g,"").split("\n");
+
+  let carryGame = "";
+  let carryServer = "";
+
+  for(const rawLine of lines){
+    const line = rawLine.trim();
+    if(!line) continue;
+
+    // 게임 별칭 위치 찾기 (겹치면 긴 별칭 우선, 괄호 안은 건너뜀)
+    const hits = [];
+    let i = 0;
+    let depth = 0;
+    while(i < line.length){
+      const ch = line[i];
+      if(ch === "(" || ch === "["){ depth++; i++; continue; }
+      if(ch === ")" || ch === "]"){ depth = Math.max(0, depth-1); i++; continue; }
+      if(depth > 0){ i++; continue; }
+      let matched = null;
+      for(const ga of GAME_ALIASES){
+        if(line.startsWith(ga.alias, i)){
+          matched = ga; break;
+        }
+      }
+      if(matched){
+        hits.push({index:i, len:matched.alias.length, game:matched.game.key, alias:matched.alias});
+        i += matched.alias.length;
+      } else {
+        i++;
+      }
+    }
+
+    // 구간 나누기
+    const segments = [];
+    if(hits.length === 0){
+      segments.push({game: carryGame, aliasLabel:"", body: line});
+    } else {
+      if(hits[0].index > 0) segments.push({game: carryGame, aliasLabel:"", body: line.slice(0, hits[0].index)});
+      for(let h=0; h<hits.length; h++){
+        const start = hits[h].index + hits[h].len;
+        const end = (h+1 < hits.length) ? hits[h+1].index : line.length;
+        segments.push({game: hits[h].game, aliasLabel: hits[h].alias, body: line.slice(start, end)});
+      }
+    }
+
+    let lastGame = carryGame;
+    let lastServer = carryServer;
+
+    for(const seg of segments){
+      const game = seg.game || lastGame;
+      let body = seg.body
+        .replace(/^[\s\-–—·•:]+/,"")
+        .replace(/\)\s*(\d{3,})/g, ") $1")            // )40000 → ) 40000
+        .replace(/([^\s\d()])(\d{3,})/g, "$1 $2");    // 캐릭터A811 → 캐릭터A 811
+
+      const re = /(\([^)]*\))|(\d[\d,]*)|([^\s()]+)/g;
+      let m;
+      let buf = [];
+      let segServer = "";
+      let segGame = game;
+      const segItems = [];
+
+      while((m = re.exec(body)) !== null){
+        if(m[1]){                                  // (서버)
+          const norm = normalizeServer(m[1].slice(1,-1));
+          if(norm) segServer = norm;
+          continue;
+        }
+        if(m[2]){                                  // 숫자 = 수량
+          const qty = Number(m[2].replace(/,/g,""));
+          if(!qty) { continue; }
+          let label = buf.join(" ").trim();
+          if(!label && seg.aliasLabel) label = seg.aliasLabel;
+          if(!label) label = "이름 미지정";
+          segItems.push({game: segGame, server: segServer || lastServer, label, qty});
+          buf = [];
+          continue;
+        }
+        if(/^[-–—·•]+$/.test(m[3])) continue;   // 구분용 대시는 라벨에서 제외
+        buf.push(m[3]);
+      }
+
+      // 서버가 이 구간에 없으면 이전 서버 유지
+      segItems.forEach(it=>{ if(!it.server) it.server = lastServer; });
+      segItems.forEach(it=>{
+        out.push({
+          game: it.game || "",
+          server: it.server || "서버 미지정",
+          label: it.label.replace(/\s+/g," ").trim(),
+          qty: it.qty
+        });
+      });
+
+      if(segGame) lastGame = segGame;
+      if(segServer) lastServer = segServer;
+    }
+
+    if(lastGame) carryGame = lastGame;
+    if(lastServer) carryServer = lastServer;
+  }
+
+  return out;
+}
+
+/* ------------------------------------------------------------------ *
+ *  2. 상태
+ * ------------------------------------------------------------------ */
+let state = {
+  threshold: 4000,
+  raw: "",
+  items: []      // {game, server, label, qty, done, site, price:{im,bt}}
+};
+
+function loadState(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if(s && Array.isArray(s.items)){
+      state.threshold = Number(s.threshold) || 4000;
+      state.raw = s.raw || "";
+      state.items = s.items.map(normalizeItem);
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+function presetOf(game, server){
+  const exact = PRICE_PRESET.find(p=>p.game===game && p.server===server && (p.im!=null || p.bt!=null));
+  if(exact) return exact;
+  return PRICE_PRESET.find(p=>p.game===game && p.server==="" && (p.im!=null || p.bt!=null)) || null;
+}
+
+function normalizeItem(it){
+  const preset = presetOf(it.game, it.server);
+  return {
+    game: it.game || "",
+    server: it.server || "",
+    label: it.label || "",
+    qty: Number(it.qty) || 0,
+    site: it.site === "bt" ? "bt" : "im",
+    price: {
+      im: Number(it.price && it.price.im) || (preset && preset.im != null ? preset.im : 0),
+      bt: Number(it.price && it.price.bt) || (preset && preset.bt != null ? preset.bt : 0)
+    },
+    done: !!it.done
+  };
+}
+
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* ------------------------------------------------------------------ *
+ *  3. 계산
+ * ------------------------------------------------------------------ */
+const won = n => Number(n||0).toLocaleString("ko-KR");
+
+function gameUnit(it){ return gameMeta(it.game).unit || 1000; }
+function unitLabel(it){ return gameUnit(it) === 10000 ? "1만당" : "1,000당"; }
+function unitPrice(it){ return it.price[it.site] || 0; }
+
+function totalOf(it){
+  // 보유량 × (게임 단위당 단가) ÷ 게임 단위
+  return Math.round(it.qty * unitPrice(it) / gameUnit(it));
+}
+
+function feeOf(amount, site){
+  const f = FEE[site] || FEE.im;
+  if(amount <= 0) return 0;
+  if(amount <= 1000) return 50;
+  return Math.min(Math.round(amount * f.rate / 100), f.cap);
+}
+
+function netOf(it){
+  const t = totalOf(it);
+  return t - feeOf(t, it.site);
+}
+
+/* ------------------------------------------------------------------ *
+ *  4. 시세 링크 · 등록 문구
+ * ------------------------------------------------------------------ */
+function marketUrl(game, server, site){
+  const m = MARKET[game] || {};
+  if(site === "im"){
+    if(m.imServer && server && m.imServer[server]) return m.imServer[server];
+    return m.im || IM_MONEY_INDEX;
+  }
+  return m.bt || BT_INDEX;
+}
+
+function qtyText(it){
+  const g = gameMeta(it.game);
+  return `${g.cur} ${won(it.qty)}개`;
+}
+function unitText(it){
+  const g = gameMeta(it.game), p = unitPrice(it);
+  if(g.unit === 10000) return `${g.cur} 1만 개당 ${won(p)}원`;
+  return `${g.cur} 1,000개당 ${won(p)}원`;
+}
+
+function titleText(it){
+  const g = gameLabel(it.game);
+  return `[${g}] ${it.server} ${gameMeta(it.game).cur} ${won(it.qty)} 판매 / 개인 재화 한방거래`;
+}
+
+function bodyText(it){
+  const g = gameMeta(it.game);
+  const siteName = FEE[it.site].name;
+  const t = totalOf(it), f = feeOf(t, it.site);
+  return [
+    `■ 게임 : ${g.key}`,
+    `■ 서버 : ${it.server}`,
+    `■ 판매 수량 : ${qtyText(it)}`,
+    `■ 판매 단가 : ${unitText(it)}`,
+    `■ 판매 금액 : ${won(t)}원`,
+    `■ 거래 방식 : 한방거래 (분할 문의 가능)`,
+    `■ 재화 성격 : 개인 사냥·과금 재화 (작업장 ❌, 부정 재화 ❌)`,
+    ``,
+    `안녕하세요. ${g.cur} ${won(it.qty)}개 판매합니다.`,
+    `개인적으로 모은 재화라 수량·상태 확실하고, ${siteName} 안전거래로 진행합니다.`,
+    `결제 확인 후 인게임 우편/거래로 바로 전달드립니다.`,
+    `금액 조정이나 분할 거래 원하시면 쪽지 주세요.`,
+    ``,
+    `※ 거래 전 재고·서버 다시 확인 부탁드립니다.`
+  ].join("\n");
+}
+
+/* ------------------------------------------------------------------ *
+ *  5. 렌더
+ * ------------------------------------------------------------------ */
+const $ = id => document.getElementById(id);
+
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=> el.classList.remove("show"), 2200);
+}
+
+async function copyText(txt, okMsg){
+  try{
+    await navigator.clipboard.writeText(txt);
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(_){}
+    document.body.removeChild(ta);
+  }
+  toast(okMsg || "복사했습니다");
+}
+
+function sellable(){ return state.items.filter(it => it.qty >= state.threshold); }
+function waiting(){ return state.items.filter(it => it.qty < state.threshold); }
+
+function render(){
+  $("threshold").value = state.threshold;
+  if($("raw").value === "" && state.raw) $("raw").value = state.raw;
+
+  const sb = $("sellBody");
+  const rows = sellable().slice().sort((a,b)=> b.qty - a.qty);
+
+  if(rows.length === 0){
+    sb.innerHTML = `<tr><td colspan="10" class="empty">아직 판매 대상이 없습니다. 위에 원본 텍스트를 붙여넣고 [자동 파싱]을 눌러 주세요.</td></tr>`;
+  } else {
+    sb.innerHTML = rows.map((it)=>{
+      const i = state.items.indexOf(it);
+      const t = totalOf(it), f = feeOf(t, it.site), n = t - f;
+      const preset = presetOf(it.game, it.server);
+      const imU = marketUrl(it.game, it.server, "im");
+      const btU = marketUrl(it.game, it.server, "bt");
+      return `
+      <tr class="item-row sellable ${it.done ? "done" : ""}" data-row="${i}">
+        <td><input type="checkbox" data-act="done" data-i="${i}" ${it.done ? "checked" : ""} style="width:18px;height:18px"></td>
+        <td>
+          <span class="tag game">${gameLabel(it.game)}</span>
+          <div style="margin-top:3px; font-weight:600">${escapeHtml(it.server)}</div>
+        </td>
+        <td>${escapeHtml(it.label)}</td>
+        <td class="num">${won(it.qty)}</td>
+        <td class="num">
+          <input class="price-in" type="number" inputmode="numeric" step="10" data-act="price" data-i="${i}" value="${unitPrice(it)}">
+          <div class="mini c-unitmini">${unitLabel(it)}</div>
+        </td>
+        <td>
+          <select data-act="site" data-i="${i}" style="min-width:104px">
+            <option value="im" ${it.site==="im"?"selected":""}>아이템매니아</option>
+            <option value="bt" ${it.site==="bt"?"selected":""}>바로템</option>
+          </select>
+          <div class="cell-btn">
+            <a class="linkbtn im" href="${imU}" target="_blank" rel="noopener" data-act="open" data-i="${i}" data-site="im">🔄 IM</a>
+            <a class="linkbtn bt" href="${btU}" target="_blank" rel="noopener" data-act="open" data-i="${i}" data-site="bt">🔄 BT</a>
+          </div>
+          <div class="mini">${preset ? (preset.server === it.server ? "시세 기준 적용" : "게임 평균값") : "직접 입력"}</div>
+        </td>
+        <td class="num c-total">${won(t)}원</td>
+        <td class="num c-fee">${won(f)}원<div class="mini">${FEE[it.site].rate}%</div></td>
+        <td class="num c-net"><b>${won(n)}원</b></td>
+        <td>
+          <div class="cell-btn">
+            <button class="sm" data-act="copyTitle" data-i="${i}">제목</button>
+            <button class="sm" data-act="copyBody" data-i="${i}">본문</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join("");
+  }
+
+  const wb = $("waitBody");
+  const wrows = waiting().slice().sort((a,b)=> b.qty - a.qty);
+  wb.innerHTML = wrows.length === 0
+    ? `<tr><td colspan="4" class="empty">대기 중인 항목이 없습니다.</td></tr>`
+    : wrows.map(it=>{
+        return `<tr>
+          <td><span class="tag game">${gameLabel(it.game)}</span> ${escapeHtml(it.server)}</td>
+          <td>${escapeHtml(it.label)}</td>
+          <td class="num">${won(it.qty)}</td>
+          <td class="num mini">${won(Math.max(0, state.threshold - it.qty))}개 부족</td>
+        </tr>`;
+      }).join("");
+
+  renderPrices();
+  renderQuick();
+  updateSummary();
+}
+
+function renderPrices(){
+  $("basisTime").textContent = PRICE_META.generated_at || "기록 없음";
+  $("basisSource").textContent = PRICE_META.source ? "· " + PRICE_META.source : "";
+
+  const body = $("priceBody");
+  body.innerHTML = PRICE_PRESET.map(p=>{
+    const g = gameMeta(p.game);
+    const u = g.unit === 10000 ? "1만" : "1,000";
+    const cell = v => v == null
+      ? `<span class="mini">확인 필요</span>`
+      : `${won(v)}원<span class="mini">/${u}</span>`;
+    return `<tr>
+      <td><span class="tag game">${gameLabel(p.game)}</span> ${p.server ? escapeHtml(p.server) : `<span class="mini">서버 전체</span>`}</td>
+      <td class="num">${cell(p.im)}</td>
+      <td class="num">${cell(p.bt)}</td>
+      <td class="mini">
+        ${escapeHtml(p.note || "")}
+        <div class="cell-btn">
+          <a class="linkbtn im" href="${marketUrl(p.game, p.server, "im")}" target="_blank" rel="noopener">🔄 IM</a>
+          <a class="linkbtn bt" href="${marketUrl(p.game, p.server, "bt")}" target="_blank" rel="noopener">🔄 BT</a>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+function renderQuick(){
+  const wrap = $("quickWrap");
+  const list = $("quickList");
+  const rows = sellable();
+  const items = rows.length ? rows : GAMES.map(g=>({game:g.key, server:"", label:"", qty:0}));
+  list.innerHTML = items.map(it=>{
+    return `<div class="g"><span class="tag game">${gameLabel(it.game)}</span> ${it.server ? escapeHtml(it.server) : ""}</div>
+      <div class="cell-btn">
+        <a class="linkbtn im" href="${marketUrl(it.game, it.server, "im")}" target="_blank" rel="noopener">아이템매니아</a>
+        <a class="linkbtn bt" href="${marketUrl(it.game, it.server, "bt")}" target="_blank" rel="noopener">바로템</a>
+      </div>`;
+  }).join("");
+  if(!rows.length){
+    list.insertAdjacentHTML("afterbegin", `<div class="g mini">판매 대상이 없어 게임별 시세 페이지를 보여 줍니다.</div><div></div>`);
+  }
+  wrap.hidden = $("btnQuick").dataset.open !== "1";
+}
+
+function updateSummary(){
+  const sell = sellable().filter(it=>!it.done);
+  const sumQty = sell.reduce((a,it)=>a+it.qty,0);
+  const sumTotal = sell.reduce((a,it)=>a+totalOf(it),0);
+  const sumFee = sell.reduce((a,it)=>a+feeOf(totalOf(it), it.site),0);
+  $("statCount").textContent = sell.length + "건";
+  $("statQty").textContent = won(sumQty);
+  $("statTotal").textContent = won(sumTotal) + "원";
+  $("statFee").textContent = won(sumFee) + "원";
+  $("statNet").textContent = won(sumTotal - sumFee) + "원";
+  $("feeLabel").textContent = "5%";
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ------------------------------------------------------------------ *
+ *  6. 이벤트
+ * ------------------------------------------------------------------ */
+$("btnSample").addEventListener("click", ()=>{
+  $("raw").value = `템빨(서버1섭) - 캐릭터A 12000 캐릭터B 5000
+이클립스(헤카5) 13264
+도깨비(백운1섭) 40000
+제우스(아레스1섭) 4228
+솔(헬론드1섭) 2069`;
+});
+
+$("btnParse").addEventListener("click", ()=>{
+  const text = $("raw").value;
+  const parsed = parseHoldingText(text);
+  if(parsed.length === 0){
+    toast("읽을 수 있는 수량을 찾지 못했습니다");
+    return;
+  }
+  // 기존 완료/가격 설정 유지 (game+server+label+qty 키)
+  const prev = new Map(state.items.map(it=>[`${it.game}|${it.server}|${it.label}|${it.qty}`, it]));
+  state.items = parsed.map(p=>{
+    const key = `${p.game}|${p.server}|${p.label}|${p.qty}`;
+    const old = prev.get(key);
+    return normalizeItem(old ? Object.assign({}, p, {site:old.site, price:old.price, done:old.done}) : p);
+  });
+  state.raw = text;
+  state.threshold = Number($("threshold").value) || 4000;
+  saveState();
+  render();
+  toast(`${parsed.length}건 읽었습니다 · 판매 대상 ${sellable().length}건`);
+});
+
+$("btnAdd").addEventListener("click", ()=>{
+  const game = $("addGame").value;
+  const serverRaw = $("addServer").value.trim();
+  const label = $("addLabel").value.trim() || "이름 미지정";
+  const qty = Number(String($("addQty").value).replace(/,/g,"")) || 0;
+  if(!qty){ toast("보유량을 숫자로 입력해 주세요"); return; }
+  state.items.push(normalizeItem({
+    game,
+    server: serverRaw ? normalizeServer(serverRaw) : "서버 미지정",
+    label, qty
+  }));
+  $("addQty").value = "";
+  saveState();
+  render();
+  toast("한 건 추가했습니다");
+});
+
+$("btnQuick").addEventListener("click", ()=>{
+  $("btnQuick").dataset.open = $("btnQuick").dataset.open === "1" ? "0" : "1";
+  renderQuick();
+  if($("btnQuick").dataset.open === "1"){
+    $("quickList").scrollIntoView({behavior:"smooth", block:"nearest"});
+    toast("게임·서버별 시세 페이지를 아래에 펼쳤습니다");
+  }
+});
+
+$("threshold").addEventListener("change", ()=>{
+  state.threshold = Number($("threshold").value) || 0;
+  saveState(); render();
+});
+
+$("sellBody").addEventListener("change", (e)=>{
+  const el = e.target;
+  const act = el.dataset.act;
+  const i = Number(el.dataset.i);
+  if(isNaN(i) || !state.items[i]) return;
+  const it = state.items[i];
+  if(act === "price"){ it.price[it.site] = Number(el.value) || 0; patchRow(i); saveState(); return; }
+  if(act === "done") it.done = el.checked;
+  if(act === "site") it.site = el.value;
+  saveState(); render();
+});
+
+$("sellBody").addEventListener("input", (e)=>{
+  const el = e.target;
+  if(el.dataset.act !== "price") return;
+  const i = Number(el.dataset.i);
+  if(!state.items[i]) return;
+  state.items[i].price[state.items[i].site] = Number(el.value) || 0;
+  patchRow(i);
+  saveState();
+});
+
+// 표를 다시 그리지 않고 해당 행의 계산값만 갱신 (복사 버튼이 사라지지 않게)
+function patchRow(i){
+  const it = state.items[i];
+  const tr = document.querySelector(`tr[data-row="${i}"]`);
+  if(!it || !tr) return;
+  const t = totalOf(it), f = feeOf(t, it.site), n = t - f;
+  const unit = tr.querySelector(".c-unitmini");
+  if(unit) unit.textContent = unitLabel(it);
+  const cT = tr.querySelector(".c-total"); if(cT) cT.textContent = won(t) + "원";
+  const cF = tr.querySelector(".c-fee");  if(cF) cF.innerHTML = won(f) + `원<div class="mini">${FEE[it.site].rate}%</div>`;
+  const cN = tr.querySelector(".c-net");  if(cN) cN.innerHTML = "<b>" + won(n) + "원</b>";
+  updateSummary();
+  renderQuick();
+}
+
+$("sellBody").addEventListener("click", (e)=>{
+  const link = e.target.closest("a[data-act='open']");
+  if(link){
+    const i = Number(link.dataset.i);
+    const it = state.items[i];
+    const siteName = link.dataset.site === "bt" ? "바로템" : "아이템매니아";
+    if(it) toast(`${siteName}에서 ${gameLabel(it.game)} ${it.server} 현재가를 확인한 뒤 단가 칸에 입력하세요`);
+    return;
+  }
+  const btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  const i = Number(btn.dataset.i);
+  const it = state.items[i];
+  if(!it) return;
+  if(btn.dataset.act === "copyTitle") copyText(titleText(it), "제목을 복사했습니다");
+  if(btn.dataset.act === "copyBody") copyText(bodyText(it), "본문을 복사했습니다");
+});
+
+$("btnCopyAll").addEventListener("click", ()=>{
+  const rows = sellable().filter(it=>!it.done);
+  if(rows.length === 0){ toast("복사할 판매 대상이 없습니다"); return; }
+  const txt = rows.map(it=>{
+    return `──────────\n${titleText(it)}\n──────────\n${bodyText(it)}`;
+  }).join("\n\n");
+  copyText(txt, `${rows.length}건 등록 문구를 복사했습니다`);
+});
+
+$("btnCsv").addEventListener("click", ()=>{
+  const rows = sellable();
+  const head = ["게임","서버","캐릭터(계정)","보유량","판매처","단가기준","단가","총액","수수료","실수령","완료"];
+  const lines = [head.join(",")].concat(rows.map(it=>{
+    const t = totalOf(it), f = feeOf(t, it.site);
+    return [it.game, it.server, it.label, it.qty, FEE[it.site].name, unitLabel(it), unitPrice(it), t, f, t-f, it.done ? "O":"X"]
+      .map(v=> `"${String(v).replace(/"/g,'""')}"`).join(",");
+  }));
+  const blob = new Blob(["\ufeff"+lines.join("\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ssalmeok-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  toast("CSV를 내려받았습니다");
+});
+
+$("btnReset").addEventListener("click", ()=>{
+  if(!confirm("저장된 목록·단가·완료 표시를 모두 지울까요?")) return;
+  state = { threshold: 4000, raw:"", items:[] };
+  localStorage.removeItem(STORE_KEY);
+  $("raw").value = "";
+  render();
+  toast("초기화했습니다");
+});
+
+// 수수료 계산기
+function calcFeeBox(){
+  const site = $("feeSite").value;
+  const amount = Number($("feeAmount").value) || 0;
+  const f = feeOf(amount, site);
+  $("feeOut").textContent = won(f) + "원";
+  $("feeNet").textContent = won(amount - f) + "원";
+  $("feeFinal").textContent = won(Math.max(0, amount - f - 1000)) + "원";
+}
+$("feeSite").addEventListener("change", calcFeeBox);
+$("feeAmount").addEventListener("input", calcFeeBox);
+
+/* ------------------------------------------------------------------ *
+ *  7. 시세 파일(prices.json) 불러오기
+ *     같은 사이트에 올라온 파일이라 CORS 없이 읽습니다. 파일이 없으면 내장값 유지.
+ * ------------------------------------------------------------------ */
+async function loadPrices(){
+  try{
+    const res = await fetch("prices.json?ts=" + Date.now(), {cache:"no-store"});
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if(!data || !Array.isArray(data.entries) || !data.entries.length) throw new Error("empty");
+    PRICE_PRESET = data.entries.map(e=>({
+      game: e.game, server: e.server || "",
+      im: e.im == null ? null : Number(e.im),
+      bt: e.bt == null ? null : Number(e.bt),
+      note: e.note || ""
+    }));
+    PRICE_META = {
+      generated_at: data.generated_at || "기록 없음",
+      source: data.source || ""
+    };
+  }catch(e){
+    PRICE_META.generated_at = PRICE_META.generated_at + " (내장값)";
+  }
+  renderPrices();
+  // 저장된 줄에 프리셋 단가가 비어 있던 경우 한 번 채워 줌
+  let filled = false;
+  state.items.forEach(it=>{
+    const p = presetOf(it.game, it.server);
+    if(!p) return;
+    if(!it.price.im && p.im != null){ it.price.im = p.im; filled = true; }
+    if(!it.price.bt && p.bt != null){ it.price.bt = p.bt; filled = true; }
+  });
+  if(filled){ saveState(); render(); }
+}
+
+/* ------------------------------------------------------------------ *
+ *  8. 시작
+ * ------------------------------------------------------------------ */
+(function init(){
+  // 게임 선택 목록 (직접 추가용) — 템빨 포함 5종
+  $("addGame").innerHTML = GAMES.map(g=>`<option value="${g.key}">${g.short || g.key} (${g.cur})</option>`).join("");
+
+  const restored = loadState();
+  calcFeeBox();
+  render();
+  loadPrices();
+  if(!restored){
+    // 첫 방문에도 입력칸은 비워 둡니다. (예시는 [예시] 버튼을 눌렀을 때만)
+    $("raw").value = "";
+  }
+})();
+</script>
+</body>
+</html>
